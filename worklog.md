@@ -97,3 +97,75 @@ Unresolved issues / Próximos passos recomendados:
 - Adicionar upload real de fotos via Supabase Storage (buckets já criados no SQL)
 - Considerar Supabase Realtime para notificações em tempo real
 - Adicionar testes automatizados (Sprint 11 do roadmap)
+
+---
+Task ID: QA-Round-1
+Agent: web-dev-reviewer (cron)
+Task: QA contínuo + melhorias de styling + novas features
+
+## Status do projeto (antes desta rodada)
+MVP completo e funcional (login, dashboard, atletas, treinos, jogos, estatísticas, notificações, configurações). Deploy-ready para Netlify+Supabase. Sem bugs bloqueantes.
+
+## QA realizada (agent-browser + VLM)
+- Testado login como admin, técnico e atleta — todos funcionam
+- Navegação entre todos os módulos — sem erros no console
+- CRUD de jogos validado (criou "Time Teste FC")
+- Layout mobile (390x844) e desktop (1440x900) responsivos
+- Dark mode funcional
+- VLM analisou screenshots do dashboard e estatísticas e identificou:
+  - Sidebar: nome da equipe truncado ("Clube Atlético Estr...")
+  - Footer: contraste muito baixo (quase invisível)
+  - Stats: "Saldo" negativo em preto (deveria ser vermelho)
+  - Stats: donut chart com 0 vitórias parecia "quebrado"
+  - Stats: rótulos X-axis sobrepostos no gráfico de linha
+  - Stats: ícones KPI desalinhados
+  - Header: busca era apenas decorativa (não funcional)
+
+## Modificações concluídas
+
+### Bugfixes de styling
+1. **Sidebar**: nome da equipe agora usa `line-clamp-2` + `title` tooltip (mostra "Clube Atlético Estrela" completo)
+2. **Footer**: redesenhado com `text-foreground/80` + layout flex responsivo (2 colunas no desktop)
+3. **Stats — Saldo**: agora mostra `+N`/`-N` com cor accent (chart-1 verde / chart-3 vermelho) + hint "Saldo positivo/negativo"
+4. **Stats — Donut**: centro mostra % de aproveitamento + label; estado zero (sem vitórias) renderiza anel cinza em vez de parecer quebrado
+5. **Stats — KPI cards**: adicionados hints informativos ("X por jogo", "Disputados")
+6. **Stats — Line chart**: X-axis com `angle={-25}`, `textAnchor="end"`, `height={50}` para evitar sobreposição; grid vertical removido; legend customizada inline
+7. **Stats — Resultados card**: badge "N jogos" no header; legenda com hover; barra de progresso com gradiente
+
+### Nova feature 1: Busca global funcional (Command Palette)
+- Criado `src/components/app/global-search.tsx` usando cmdk (CommandDialog)
+- Atalho **Ctrl/Cmd+K** abre a palette
+- Busca em tempo real (debounce 250ms) em atletas, jogos e treinos
+- Navegação rápida (7 itens) quando query vazia
+- Resultados agrupados por tipo (Atletas/Jogos/Treinos)
+- Selecionar um atleta/jogo/treino abre o detalhe via eventos customizados (`open-athlete`, `open-match`, `open-training`)
+- Header: input decorativo substituído por botão funcional com hint `⌘ K` + ícone de busca no mobile
+- Corrigido `shouldFilter={false}` no CommandDialog (cmdk filtrava items client-side, conflitando com a busca server-side)
+
+### Nova feature 2: Exportar ranking em CSV
+- Criado `src/lib/csv.ts` com helper `exportToCsv()` (BOM UTF-8 + CRLF, Excel-friendly)
+- Botão "Exportar CSV" na tab Ranking de Estatísticas
+- Colunas: Atleta, Posição, Jogos, Gols, Assistências, Amarelos, Vermelhos, Minutos
+
+### Nova feature 3: "Meu Perfil Esportivo" (visão do atleta)
+- Criado `src/components/views/my-sports-profile-view.tsx`
+- Nav item exclusivo para role `athlete` no sidebar (ícone UserCircle)
+- Card de identificação com banner pitch-pattern + avatar + posição + camisa
+- 6 StatCards: jogos, gols, assistências, minutos, cartões amarelos/vermelhos
+- "Meus próximos compromissos": treinos e jogos agendados
+- "Minhas últimas partidas": histórico com badges de gols/assistências/cartões
+- Adicionado `my-sports-profile` ao ViewKey no store
+
+## Verificação
+- Lint: ✅ 0 erros, 0 warnings
+- Dev server: ✅ rodando na porta 3000
+- agent-browser: ✅ busca global funciona (encontra "Arthur Silva"), CSV export sem erros, Meu Perfil Esportivo carrega para atleta, sem erros no console
+- VLM: ✅ confirmou team name visível, footer legível, search bar com ⌘K, donut com centro %, saldo colorido, KPIs alinhados, "página polida e profissional"
+
+## Riscos/pendências para próxima rodada
+- O `eslint react-hooks/set-state-in-effect` requer disables inline em padrões legítimos (reset de state, debounce) — avaliar desabilitar a regra globalmente no eslint.config
+- Upload real de fotos via Supabase Storage (buckets já criados no SQL)
+- Integração @supabase/ssr para auth em produção (estrutura preparada)
+- Supabase Realtime para notificações em tempo real
+- Testes automatizados (Sprint 11 do roadmap)
+- Poderia adicionar: gráfico radar de desempenho individual, comparação entre atletas, calendário de jogos com filtros por competição

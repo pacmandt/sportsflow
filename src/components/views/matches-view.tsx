@@ -72,6 +72,19 @@ export function MatchesView() {
 
   useEffect(() => { load() }, [])
 
+  // Abre o detalhe do jogo via busca global (evento customizado)
+  useEffect(() => {
+    const handler = async (e: Event) => {
+      const id = (e as CustomEvent).detail as string
+      try {
+        const m = await api<Match>(`/api/matches/${id}`)
+        openDetail(m)
+      } catch {}
+    }
+    window.addEventListener('open-match', handler)
+    return () => window.removeEventListener('open-match', handler)
+  }, [])
+
   const filtered = useMemo(() => {
     const sorted = [...matches].sort((a, b) => +parseISO(b.date) - +parseISO(a.date))
     if (tab === 'all') return sorted

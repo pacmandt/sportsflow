@@ -1,7 +1,7 @@
 'use client'
 import {
   LayoutDashboard, Users, CalendarDays, Trophy, BarChart3,
-  Bell, Settings, Goal, ChevronLeft,
+  Bell, Settings, Goal, ChevronLeft, UserCircle,
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { cn } from '@/lib/utils'
@@ -21,6 +21,7 @@ const navItems: NavItem[] = [
   { key: 'trainings', label: 'Treinos', icon: CalendarDays },
   { key: 'matches', label: 'Jogos', icon: Trophy },
   { key: 'statistics', label: 'Estatísticas', icon: BarChart3 },
+  { key: 'my-sports-profile', label: 'Meu Perfil Esportivo', icon: UserCircle, roles: ['athlete'] },
   { key: 'notifications', label: 'Notificações', icon: Bell },
   { key: 'settings', label: 'Configurações', icon: Settings },
 ]
@@ -54,9 +55,9 @@ export function Sidebar() {
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg">
             <Goal className="h-6 w-6" />
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-bold leading-tight truncate">
-              {activeTeam?.name || 'Estrela'}
+          <div className="min-w-0 flex-1" title={activeTeam?.name || 'Estrela'}>
+            <p className="font-bold leading-tight" title={activeTeam?.name}>
+              <span className="line-clamp-2">{activeTeam?.name || 'Estrela'}</span>
             </p>
             <p className="text-xs text-sidebar-foreground/60 truncate">
               {activeTeam?.sport || 'Gestão Esportiva'}

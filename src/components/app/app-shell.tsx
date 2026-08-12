@@ -13,6 +13,7 @@ import { MatchesView } from '@/components/views/matches-view'
 import { StatisticsView } from '@/components/views/statistics-view'
 import { NotificationsView } from '@/components/views/notifications-view'
 import { SettingsView } from '@/components/views/settings-view'
+import { MySportsProfileView } from '@/components/views/my-sports-profile-view'
 import { Loader2 } from 'lucide-react'
 
 export function AppShell() {
@@ -61,10 +62,18 @@ export function AppShell() {
             {view === 'statistics' && <StatisticsView />}
             {view === 'notifications' && <NotificationsView />}
             {view === 'settings' && <SettingsView />}
+            {view === 'my-sports-profile' && <MySportsProfileView />}
           </div>
         </main>
-        <footer className="border-t bg-background px-6 py-4 text-center text-xs text-muted-foreground">
-          Plataforma de Gestão Esportiva · MVP · Supabase-ready
+        <footer className="mt-auto border-t bg-background px-6 py-4">
+          <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 text-xs sm:flex-row">
+            <p className="font-medium text-foreground/80">
+              Plataforma de Gestão Esportiva
+            </p>
+            <p className="text-muted-foreground">
+              MVP · Supabase-ready · Feito com Next.js
+            </p>
+          </div>
         </footer>
       </div>
     </div>

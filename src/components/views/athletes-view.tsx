@@ -74,6 +74,19 @@ export function AthletesView() {
 
   useEffect(() => { load() }, [search, positionFilter])
 
+  // Abre o detalhe do atleta via busca global (evento customizado)
+  useEffect(() => {
+    const handler = async (e: Event) => {
+      const id = (e as CustomEvent).detail as string
+      try {
+        const a = await api<Athlete & { statistics: PlayerStatistic[] }>(`/api/athletes/${id}`)
+        openDetail(a)
+      } catch {}
+    }
+    window.addEventListener('open-athlete', handler)
+    return () => window.removeEventListener('open-athlete', handler)
+  }, [])
+
   const avgAge = useMemo(() => {
     const ages = athletes
       .map((a) => (a.birthDate ? differenceInYears(new Date(), parseISO(a.birthDate)) : null))

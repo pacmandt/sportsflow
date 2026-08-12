@@ -84,6 +84,19 @@ export function TrainingsView() {
 
   useEffect(() => { load() }, [month])
 
+  // Abre o detalhe do treino via busca global (evento customizado)
+  useEffect(() => {
+    const handler = async (e: Event) => {
+      const id = (e as CustomEvent).detail as string
+      try {
+        const t = await api<Training>(`/api/trainings/${id}`)
+        openDetail(t)
+      } catch {}
+    }
+    window.addEventListener('open-training', handler)
+    return () => window.removeEventListener('open-training', handler)
+  }, [])
+
   // dias do calendário
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(month), { weekStartsOn: 1 })

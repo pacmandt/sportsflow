@@ -23,12 +23,14 @@ import { ptBR } from 'date-fns/locale'
 import type { AppNotification } from '@/types'
 import { NotificationTypeBadge } from '@/components/shared/badges'
 import { cn } from '@/lib/utils'
+import { GlobalSearch } from '@/components/app/global-search'
 
 export function Header() {
   const { user, setSidebarOpen, setView, reset } = useAppStore()
   const { theme, setTheme } = useTheme()
   const [notifs, setNotifs] = useState<AppNotification[]>([])
   const [open, setOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
 
   const loadNotifs = async () => {
     try {
@@ -36,6 +38,18 @@ export function Header() {
       setNotifs(data)
     } catch {}
   }
+
+  // Atalho de teclado Ctrl/Cmd + K para abrir a busca
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
 
   useEffect(() => {
     if (!user) return
@@ -84,16 +98,24 @@ export function Header() {
         <Menu className="h-5 w-5" />
       </Button>
 
-      <div className="hidden md:flex items-center gap-2 flex-1 max-w-md">
-        <div className="relative w-full">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Buscar..."
-            className="w-full rounded-lg border bg-muted/40 pl-9 pr-3 py-2 text-sm outline-none transition-colors focus:bg-background focus:border-primary"
-          />
-        </div>
-      </div>
+      <button
+        onClick={() => setSearchOpen(true)}
+        className="group hidden md:flex items-center gap-2 flex-1 max-w-md rounded-lg border bg-muted/40 px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:border-primary/50"
+      >
+        <Search className="h-4 w-4" />
+        <span className="flex-1 text-left">Buscar atletas, jogos, treinos...</span>
+        <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-background px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
+          <span className="text-xs">⌘</span>K
+        </kbd>
+      </button>
+
+      <Button
+        variant="ghost" size="icon"
+        className="md:hidden"
+        onClick={() => setSearchOpen(true)}
+      >
+        <Search className="h-5 w-5" />
+      </Button>
 
       <div className="ml-auto flex items-center gap-1.5">
           <Button
@@ -202,6 +224,8 @@ export function Header() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <GlobalSearch open={searchOpen} onOpenChange={setSearchOpen} />
     </header>
   )
 }

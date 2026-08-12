@@ -18,6 +18,7 @@ export type ViewKey =
   | 'settings'
   | 'settings-team'
   | 'settings-users'
+  | 'my-sports-profile'
 
 interface AppState {
   user: Profile | null
