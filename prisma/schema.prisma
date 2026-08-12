@@ -1,0 +1,160 @@
+// Prisma schema — espelha o modelo do Supabase (PostgreSQL).
+// No ambiente de demo (sandbox) usamos SQLite; em produção, roda no Supabase
+// com os scripts SQL em /supabase/migrations.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Perfis dos usuários autenticados (espelha a tabela `profiles` do Supabase)
+model Profile {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  role      String   @default("athlete") // admin | coach | athlete
+  avatarUrl String?
+  password  String? // apenas para auth local de demo (Supabase usa Auth)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teamMembers   TeamMember[]
+  athlete       Athlete?
+  notifications Notification[]
+  ownedTeams    Team[]      @relation("TeamOwner")
+  ownedMatches  Match[]     @relation("MatchCreator")
+  ownedTrainings Training[] @relation("TrainingCreator")
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String
+  sport       String   @default("Futebol")
+  logoUrl     String?
+  description String?
+  ownerId     String
+  owner       Profile  @relation("TeamOwner", fields: [ownerId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members   TeamMember[]
+  athletes  Athlete[]
+  trainings Training[]
+  matches   Match[]
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  teamId    String
+  profileId String
+  role      String // admin | coach | athlete
+  createdAt DateTime @default(now())
+
+  team    Team    @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, profileId])
+}
+
+model Athlete {
+  id           String   @id @default(cuid())
+  profileId    String   @unique
+  teamId       String
+  position     String?
+  jerseyNumber Int?
+  birthDate    DateTime?
+  height       Float?
+  weight       Float?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  profile    Profile              @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  team       Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  attendance TrainingAttendance[]
+  statistics PlayerStatistic[]
+}
+
+model Training {
+  id          String   @id @default(cuid())
+  teamId      String
+  title       String
+  description String?
+  date        DateTime
+  startTime   String
+  endTime     String
+  location    String?
+  createdBy   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  team      Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  creator   Profile              @relation("TrainingCreator", fields: [createdBy], references: [id])
+  attendance TrainingAttendance[]
+}
+
+model TrainingAttendance {
+  id         String   @id @default(cuid())
+  trainingId String
+  athleteId  String
+  status     String   @default("present") // present | absent | justified
+  notes      String?
+  createdAt  DateTime @default(now())
+
+  training Training @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  athlete  Athlete  @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@unique([trainingId, athleteId])
+}
+
+model Match {
+  id             String   @id @default(cuid())
+  teamId         String
+  opponent       String
+  date           DateTime
+  time           String
+  location       String?
+  competition    String?
+  status         String   @default("scheduled") // scheduled | in_progress | finished | cancelled
+  teamScore      Int      @default(0)
+  opponentScore  Int      @default(0)
+  createdBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  team       Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  creator    Profile           @relation("MatchCreator", fields: [createdBy], references: [id])
+  statistics PlayerStatistic[]
+}
+
+model PlayerStatistic {
+  id            String   @id @default(cuid())
+  matchId       String
+  athleteId     String
+  minutesPlayed Int      @default(0)
+  goals         Int      @default(0)
+  assists       Int      @default(0)
+  yellowCards   Int      @default(0)
+  redCards      Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  match   Match   @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  athlete Athlete @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, athleteId])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  profileId String
+  title     String
+  message   String
+  type      String   @default("info") // info | training | match | success | warning
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}

@@ -1,0 +1,35 @@
+-- ============================================================
+--  seed.sql — Dados de exemplo (Supabase)
+--  ATENÇÃO: as UUIDs abaixo são fictícias. Em produção, os
+--  profiles são criados via Supabase Auth. Use este script
+--  apenas como referência / para popular dados de teste
+--  depois de criar os usuários no Auth.
+-- ============================================================
+
+-- Exemplo (descomente e ajuste as UUIDs reais dos auth.users):
+--
+-- insert into public.profiles (id, name, email, role) values
+--   ('11111111-1111-1111-1111-111111111111','Carlos Admin','carlos@clube.com','admin'),
+--   ('22222222-2222-2222-2222-222222222222','Treinador Téo','teo@clube.com','coach'),
+--   ('33333333-3333-3333-3333-333333333333','Atleta Arthur','arthur@clube.com','athlete')
+-- on conflict (id) do nothing;
+--
+-- insert into public.teams (id, name, sport, description, owner_id) values
+--   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','Clube Atlético Estrela','Futebol','Equipe principal','11111111-1111-1111-1111-111111111111')
+-- on conflict (id) do nothing;
+--
+-- insert into public.team_members (team_id, profile_id, role) values
+--   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','11111111-1111-1111-1111-111111111111','admin'),
+--   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','22222222-2222-2222-2222-222222222222','coach'),
+--   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','33333333-3333-3333-3333-333333333333','athlete')
+-- on conflict do nothing;
+--
+-- insert into public.athletes (profile_id, team_id, position, jersey_number, birth_date, height, weight) values
+--   ('33333333-3333-3333-3333-333333333333','aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','Atacante',10,'1998-04-12',1.78,72.5)
+-- on conflict (profile_id) do nothing;
+--
+-- insert into public.trainings (team_id, title, description, date, start_time, end_time, location, created_by) values
+--   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','Treino tático','Trabalho de transição','2025-01-20','18:00','19:30','CT Anexo','22222222-2222-2222-2222-222222222222');
+--
+-- insert into public.matches (team_id, opponent, date, time, location, competition, status, team_score, opponent_score, created_by) values
+--   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','Rivais FC','2025-01-25','16:00','Estádio Central','Campeonato Regional','scheduled',0,0,'22222222-2222-2222-2222-222222222222');
