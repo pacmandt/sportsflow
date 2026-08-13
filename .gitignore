@@ -52,3 +52,6 @@ prompt
 server.log
 # Skills directory
 /skills/
+# local database (demo mode)
+db/*.db
+db/*.db-journal
