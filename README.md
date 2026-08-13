@@ -37,7 +37,7 @@ Sistema web para gerenciamento de equipes esportivas, atletas, treinamentos, jog
 1. Acesse [supabase.com](https://supabase.com) e crie um novo projeto.
 2. Vá em **Project Settings → API** e copie:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
-   - `anon public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `publishable` key (formato `sb_publishable_***`) → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (apenas servidor)
 3. Abra o **SQL Editor** e execute os scripts na ordem:
    - `supabase/migrations/0001_init_schema.sql`
@@ -56,7 +56,7 @@ Sistema web para gerenciamento de equipes esportivas, atletas, treinamentos, jog
    - Publish directory: `.next`
 4. Em **Site settings → Environment variables**, adicione:
    - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY`
 5. Clique em **Deploy**.
 

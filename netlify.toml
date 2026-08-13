@@ -16,7 +16,7 @@
   # As variáveis do Supabase devem ser definidas no painel do
   # Netlify (Site settings > Environment variables):
   #   NEXT_PUBLIC_SUPABASE_URL
-  #   NEXT_PUBLIC_SUPABASE_ANON_KEY
+  #   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY  (formato sb_publishable_***)
   #   SUPABASE_SERVICE_ROLE_KEY  (apenas servidor)
 
 [[plugins]]
