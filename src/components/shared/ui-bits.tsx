@@ -129,11 +129,11 @@ export function SectionCard({
   className?: string
 }) {
   return (
-    <Card className={className}>
+    <Card className={cn('shadow-sm', className)}>
       {(title || actions) && (
         <div className="flex items-center justify-between gap-2 border-b px-5 py-4">
           <div>
-            {title && <h3 className="font-semibold">{title}</h3>}
+            {title && <h3 className="text-base font-bold">{title}</h3>}
             {description && (
               <p className="text-xs text-muted-foreground mt-0.5">
                 {description}

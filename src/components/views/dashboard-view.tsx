@@ -179,16 +179,16 @@ export function DashboardView() {
           {data.upcomingMatches.length > 0 ? (
             <div className="space-y-2 max-h-80 overflow-y-auto">
               {data.upcomingMatches.slice(0, 5).map((m) => (
-                <div key={m.id} className="flex items-center justify-between rounded-lg border p-3">
+                <button key={m.id} onClick={() => setView('matches')} className="flex w-full items-center justify-between rounded-lg border p-3 text-left transition-all hover:border-primary hover:bg-primary/5 hover:shadow-sm">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted font-bold text-sm">{m.opponent.charAt(0)}</div>
+                    <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-muted font-bold text-sm ring-1 ring-border">{m.opponent.charAt(0)}</div>
                     <div>
                       <p className="text-sm font-medium">vs {m.opponent}</p>
-                      <p className="text-xs text-muted-foreground">{format(parseISO(m.date), "dd/MM", { locale: ptBR })} · {m.time}</p>
+                      <p className="text-xs text-muted-foreground">{format(parseISO(m.date), "dd/MM", { locale: ptBR })} · <span className="font-semibold text-foreground">{m.time}</span></p>
                     </div>
                   </div>
                   <MatchStatusBadge status={m.status} />
-                </div>
+                </button>
               ))}
             </div>
           ) : (
@@ -200,7 +200,7 @@ export function DashboardView() {
           {data.upcomingTrainings.length > 0 ? (
             <div className="space-y-2 max-h-80 overflow-y-auto">
               {data.upcomingTrainings.slice(0, 5).map((t) => (
-                <div key={t.id} className="flex items-center justify-between rounded-lg border p-3">
+                <button key={t.id} onClick={() => setView('trainings')} className="flex w-full items-center justify-between rounded-lg border p-3 text-left transition-all hover:border-primary hover:bg-primary/5 hover:shadow-sm">
                   <div className="flex items-center gap-3">
                     <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><CalendarDays className="h-4 w-4" /></div>
                     <div>
@@ -209,7 +209,7 @@ export function DashboardView() {
                     </div>
                   </div>
                   {t.location && <Badge variant="outline" className="text-xs">{t.location}</Badge>}
-                </div>
+                </button>
               ))}
             </div>
           ) : (

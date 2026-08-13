@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  Bell, CheckCheck, Trash2, CalendarDays, Trophy, Info, AlertTriangle, CheckCircle,
+  Bell, CheckCheck, Trash2, CalendarDays, Trophy, Info, AlertTriangle, CheckCircle, Clock3,
 } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -108,25 +108,35 @@ export function NotificationsView() {
                   transition={{ delay: i * 0.02 }}
                 >
                   <Card
-                    className={cn('cursor-pointer transition-colors hover:bg-muted/30', !n.read && 'border-primary/40 bg-primary/5')}
+                    className={cn(
+                      'group relative cursor-pointer overflow-hidden border-l-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md',
+                      n.type === 'training' && 'border-l-emerald-500',
+                      n.type === 'match' && 'border-l-amber-500',
+                      n.type === 'warning' && 'border-l-rose-500',
+                      n.type === 'success' && 'border-l-emerald-500',
+                      n.type === 'info' && 'border-l-teal-500',
+                      !n.read && 'bg-primary/5',
+                      n.read && 'opacity-75'
+                    )}
                     onClick={() => !n.read && markRead(n.id)}
                   >
                     <CardContent className="flex items-start gap-3 p-4">
-                      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', cfg.cls)}>
+                      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg shadow-sm', cfg.cls)}>
                         <cfg.icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="font-semibold">{n.title}</p>
-                          {!n.read && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}
+                          <p className={cn('leading-tight', !n.read ? 'font-bold' : 'font-medium')}>{n.title}</p>
+                          {!n.read && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" title="Não lida" />}
                         </div>
                         <p className="mt-0.5 text-sm text-muted-foreground">{n.message}</p>
-                        <p className="mt-1 text-xs text-muted-foreground/70">
+                        <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground/70">
+                          <Clock3 className="h-3 w-3" />
                           {formatDistanceToNow(new Date(n.createdAt), { addSuffix: true, locale: ptBR })}
                         </p>
                       </div>
                       <Button
-                        variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                        variant="ghost" size="icon" className="h-8 w-8 shrink-0 text-muted-foreground opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
                         onClick={(e) => { e.stopPropagation(); remove(n.id) }}
                       >
                         <Trash2 className="h-4 w-4" />

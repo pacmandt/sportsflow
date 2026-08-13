@@ -13,6 +13,7 @@ import { MatchesView } from '@/components/views/matches-view'
 import { StatisticsView } from '@/components/views/statistics-view'
 import { NotificationsView } from '@/components/views/notifications-view'
 import { SettingsView } from '@/components/views/settings-view'
+import { SettingsTeamView } from '@/components/views/settings-team-view'
 import { MySportsProfileView } from '@/components/views/my-sports-profile-view'
 import { Loader2 } from 'lucide-react'
 
