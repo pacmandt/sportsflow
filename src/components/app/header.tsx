@@ -217,10 +217,12 @@ export function Header() {
             <DropdownMenuItem onClick={() => setView('settings-team')}>
               <Trophy className="mr-2 h-4 w-4" /> Minha equipe
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
+            {/* Logout desativado — modo desenvolvimento com login automático.
+                Para reativar, descomente o bloco abaixo e restaure o import do LogOut. */}
+            {/* <DropdownMenuSeparator />
             <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
               <LogOut className="mr-2 h-4 w-4" /> Sair
-            </DropdownMenuItem>
+            </DropdownMenuItem> */}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
