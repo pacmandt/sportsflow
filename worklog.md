@@ -236,3 +236,69 @@ MVP estável com: login, dashboard, atletas (CRUD+perfil+stats), treinos (calend
 - Calendário de jogos (visual mensal como o de treinos)
 - Gráfico de distribuição de posições no elenco
 - Testes automatizados (Sprint 11 do roadmap)
+
+---
+Task ID: QA-Round-3
+Agent: web-dev-reviewer (cron)
+Task: QA contínuo + melhorias de styling + novas features (round 3)
+
+## Status do projeto (antes desta rodada)
+MVP estável após 2 rounds de melhorias. Funcionalidades: login (3 roles), dashboard, atletas (CRUD+perfil+radar+stats), treinos (calendário+presença), jogos (CRUD+resultado+estatísticas+filtro competição), estatísticas (gráficos+ranking+CSV), notificações, configurações, busca global (Cmd+K), Meu Perfil Esportivo (atleta). Rounds 1-2 corrigiram bugs visuais do dashboard, estatísticas, athletes cards, trainings calendar e IMC.
+
+## QA realizada (agent-browser + VLM)
+- Login como admin e atleta testados — sem erros
+- VLM analisou matches-view e my-sports-profile (não cobertos em rounds anteriores):
+  - Matches cards: sem sombra, "×" sem destaque, sem indicador casa/fora, sem badge V/E/D, sem hover
+  - My-profile: banner vazio, badges sem peso visual, sem indicador W/L/D nas partidas, sem status ativo
+
+## Modificações concluídas
+
+### Melhorias de styling — Matches cards
+1. **Sombras e profundidade**: `shadow-sm` + `hover:-translate-y-1 hover:shadow-lg` + círculo decorativo no canto
+2. **Indicador casa/fora**: ícone Home (Casa) ou Plane (Fora) no canto superior direito, baseado no local
+3. **VS badge estilizado**: jogos não finalizados mostram badge "VS" em vez de "×" simples
+4. **Placar prominente**: números em `text-4xl font-extrabold tabular-nums` com separador ":"
+5. **Badge de resultado**: VITÓRIA/EMPATE/DERROTA em pílula colorida (verde/âmbar/rosa) abaixo do placar
+6. **Avatares maiores**: h-14 w-14 com `ring-2` para destacar equipes
+7. **Horário em destaque**: tempo em `font-semibold text-foreground` (informação mais crítica)
+8. **Ações no hover**: Editar/Excluir aparecem apenas no hover (border-t divisor)
+
+### Melhorias de styling — Meu Perfil Esportivo
+1. **Banner com gradiente**: `bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5` + pitch-pattern + blur decorativo
+2. **Avatar com gradiente**: `bg-gradient-to-br from-primary to-primary/70` + sombra
+3. **Badges pílula**: posição em bg-primary sólido, camisa com border primary/30, esporte no canto do banner
+4. **Status Ativo**: badge verde com ponto pulsante
+5. **Indicadores W/L/D**: pontos coloridos (verde/âmbar/rosa) ao lado de cada partida no histórico
+6. **Hover nos itens**: `hover:bg-muted/30` para feedback visual
+
+### Nova feature 1: Calendário de jogos (tab mensal)
+- Adicionada tab "Calendário" na view de jogos (4ª tab)
+- Grid mensal navegável (Seg-Dom) igual ao calendário de treinos
+- Pills de jogo coloridas: verde para finalizados, primary para agendados
+- Indicador de hoje com círculo preenchido
+- Contagem de jogos no mês no header
+- Clique em dia vazio (admin/coach) abre formulário pré-preenchido com a data
+- Clique em dia com jogo abre o detalhe
+- Botões de navegação circulares
+
+### Nova feature 2: Gráfico de distribuição de posições (donut)
+- Adicionado donut chart na view de atletas (ao lado dos StatCards)
+- Mostra distribuição do elenco por posição (Goleiro, Zagueiro, etc.)
+- Paleta esportiva de 7 cores (emerald, amber, red, teal, lime, purple, cyan — sem azul/índigo)
+- Legenda inline com contagem por posição
+- Layout responsivo: 2 colunas no desktop (stats + donut), empilhado no mobile
+
+## Verificação
+- Lint: ✅ 0 erros, 0 warnings
+- Dev server: ✅ rodando na porta 3000
+- agent-browser: ✅ position donut renderiza (1 pie chart), matches calendar com 42 células, matches cards com sombra/badges/casa-fora, my-profile com banner gradiente/badges pílula/status ativo, sem erros no console
+- VLM: ✅ confirmou todas as melhorias — donut "Yes", calendar "clean and functional", cards "shadows/depth + result badges + home/away", my-profile "Yes" para todas as 4 verificações
+
+## Riscos/pendências para próxima rodada
+- Upload real de fotos via Supabase Storage (buckets já criados no SQL)
+- Integração @supabase/ssr para auth em produção
+- Supabase Realtime para notificações em tempo real
+- Comparação lado-a-lado entre atletas (select 2 atletas + radar sobreposto)
+- Gráfico de evolução de presença ao longo do tempo
+- Página de configurações da equipe (CRUD de membros/permissões)
+- Testes automatizados (Sprint 11 do roadmap)

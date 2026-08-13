@@ -104,21 +104,29 @@ export function MySportsProfileView() {
 
       {/* Cartão de identificação */}
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-        <Card className="overflow-hidden">
-          <div className="relative h-24 pitch-pattern bg-primary/10" />
+        <Card className="overflow-hidden shadow-sm">
+          <div className="relative h-28 overflow-hidden bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5">
+            <div className="absolute inset-0 pitch-pattern opacity-60" />
+            <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-primary/20 blur-2xl" />
+            <div className="absolute right-4 top-4">
+              <Badge className="bg-primary/90 text-primary-foreground shadow-sm">{a.team?.sport || 'Futebol'}</Badge>
+            </div>
+          </div>
           <CardContent className="p-5">
-            <div className="-mt-14 flex flex-col items-start gap-4 sm:flex-row sm:items-end">
-              <Avatar className="h-20 w-20 border-4 border-background">
-                <AvatarFallback className="bg-primary text-2xl font-bold text-primary-foreground">
+            <div className="-mt-16 flex flex-col items-start gap-4 sm:flex-row sm:items-end">
+              <Avatar className="h-20 w-20 border-4 border-background shadow-lg">
+                <AvatarFallback className="bg-gradient-to-br from-primary to-primary/70 text-2xl font-bold text-primary-foreground">
                   {user?.name?.charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 pb-1">
                 <h2 className="text-xl font-bold">{user?.name}</h2>
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  {a.position && <Badge variant="secondary" className="bg-primary/10 text-primary">{a.position}</Badge>}
-                  {a.jerseyNumber != null && <Badge variant="outline">Camisa #{a.jerseyNumber}</Badge>}
-                  <Badge variant="outline">{a.team?.sport || 'Futebol'}</Badge>
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  {a.position && <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2.5 py-0.5 text-xs font-semibold text-primary-foreground">{a.position}</span>}
+                  {a.jerseyNumber != null && <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2.5 py-0.5 text-xs font-semibold text-primary">Camisa #{a.jerseyNumber}</span>}
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> Ativo
+                  </span>
                 </div>
               </div>
             </div>
@@ -181,13 +189,20 @@ export function MySportsProfileView() {
             <EmptyState icon={<Activity className="h-5 w-5" />} title="Sem partidas registradas" />
           ) : (
             <div className="space-y-2 max-h-72 overflow-y-auto">
-              {recentStats.map((s) => (
-                <div key={s.id} className="flex items-center justify-between rounded-lg border p-3">
-                  <div>
-                    <p className="text-sm font-medium">vs {s.match?.opponent}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {format(parseISO(s.match?.date || s.createdAt), "dd/MM/yyyy", { locale: ptBR })}
-                    </p>
+              {recentStats.map((s) => {
+                const m = s.match
+                const result = m ? (m.teamScore > m.opponentScore ? 'V' : m.teamScore === m.opponentScore ? 'E' : 'D') : null
+                const dotColor = result === 'V' ? 'bg-emerald-500' : result === 'E' ? 'bg-amber-500' : 'bg-rose-500'
+                return (
+                <div key={s.id} className="flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-muted/30">
+                  <div className="flex items-center gap-2.5">
+                    <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotColor}`} title={result === 'V' ? 'Vitória' : result === 'E' ? 'Empate' : 'Derrota'} />
+                    <div>
+                      <p className="text-sm font-medium">vs {s.match?.opponent}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {format(parseISO(s.match?.date || s.createdAt), "dd/MM/yyyy", { locale: ptBR })}
+                      </p>
+                    </div>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {s.goals > 0 && <Badge variant="secondary" className="bg-chart-1/10 text-chart-1">{s.goals} ⚽</Badge>}
@@ -197,7 +212,8 @@ export function MySportsProfileView() {
                     <span className="ml-1 text-xs text-muted-foreground">{s.minutesPlayed}'</span>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </SectionCard>

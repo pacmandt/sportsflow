@@ -3,9 +3,13 @@ import { useEffect, useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   Trophy, Plus, Calendar, Clock, MapPin, Flag, Pencil, Trash2,
-  Goal, Hand, AlertTriangle, Clock as ClockIcon, Shield, Target,
+  Goal, Hand, AlertTriangle, Clock as ClockIcon, Shield, Target, Home, Plane,
+  ChevronLeft, ChevronRight,
 } from 'lucide-react'
-import { format, parseISO } from 'date-fns'
+import {
+  format, parseISO, startOfMonth, endOfMonth, startOfWeek, endOfWeek,
+  eachDayOfInterval, isSameMonth, isToday, addMonths, subMonths,
+} from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { api } from '@/lib/api'
 import { useAppStore } from '@/store/app-store'
@@ -44,6 +48,7 @@ export function MatchesView() {
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('scheduled')
   const [competitionFilter, setCompetitionFilter] = useState('all')
+  const [matchMonth, setMatchMonth] = useState(new Date())
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Match | null>(null)
@@ -114,6 +119,12 @@ export function MatchesView() {
   const openCreate = () => {
     setEditing(null)
     setForm({ opponent: '', date: format(new Date(), 'yyyy-MM-dd'), time: '16:00', location: '', competition: '' })
+    setDialogOpen(true)
+  }
+
+  const openCreateForDate = (date: Date) => {
+    setEditing(null)
+    setForm({ opponent: '', date: format(date, 'yyyy-MM-dd'), time: '16:00', location: '', competition: '' })
     setDialogOpen(true)
   }
 
@@ -237,6 +248,7 @@ export function MatchesView() {
             <TabsTrigger value="scheduled">Próximos</TabsTrigger>
             <TabsTrigger value="finished">Realizados</TabsTrigger>
             <TabsTrigger value="all">Todos</TabsTrigger>
+            <TabsTrigger value="calendar"><Calendar className="mr-1.5 h-4 w-4" /> Calendário</TabsTrigger>
           </TabsList>
           {competitions.length > 0 && (
             <Select value={competitionFilter} onValueChange={setCompetitionFilter}>
@@ -259,40 +271,56 @@ export function MatchesView() {
                 const finished = m.status === 'finished'
                 const result = finished ? (m.teamScore > m.opponentScore ? 'V' : m.teamScore === m.opponentScore ? 'E' : 'D') : null
                 const resultColor = result === 'V' ? 'border-l-emerald-500' : result === 'E' ? 'border-l-amber-500' : result === 'D' ? 'border-l-rose-500' : ''
+                const isHome = (m.location || '').toLowerCase().includes('estádio') || (m.location || '').toLowerCase().includes('central')
                 return (
                   <motion.div key={m.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-                    <Card className={cn('cursor-pointer border-l-4 transition-all hover:shadow-md', resultColor)} onClick={() => openDetail(m)}>
-                      <CardContent className="p-5">
+                    <Card className={cn('group relative cursor-pointer overflow-hidden border-l-4 shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg', resultColor)} onClick={() => openDetail(m)}>
+                      <div className="absolute right-0 top-0 h-16 w-16 -translate-y-6 translate-x-6 rounded-full bg-primary/5 transition-transform group-hover:scale-150" />
+                      <CardContent className="relative p-5">
                         <div className="flex items-center justify-between">
                           <Badge variant="secondary" className="text-xs">{m.competition || 'Amistoso'}</Badge>
-                          <MatchStatusBadge status={m.status} />
+                          <div className="flex items-center gap-1.5">
+                            {isHome && <span className="flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground" title="Jogo em casa"><Home className="h-3 w-3" /> Casa</span>}
+                            {!isHome && m.location && <span className="flex items-center gap-0.5 text-[10px] font-medium text-muted-foreground" title="Jogo fora"><Plane className="h-3 w-3" /> Fora</span>}
+                            <MatchStatusBadge status={m.status} />
+                          </div>
                         </div>
-                        <div className="mt-4 flex items-center justify-center gap-4">
+                        <div className="mt-5 flex items-center justify-center gap-5">
                           <div className="flex flex-col items-center">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 font-bold text-primary">E</div>
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-lg font-bold text-primary ring-2 ring-primary/20">E</div>
                             <span className="mt-1.5 text-xs font-medium">Equipe</span>
                           </div>
                           {finished ? (
-                            <div className="flex items-center gap-2">
-                              <span className={cn('text-3xl font-bold', result === 'V' && 'text-emerald-600', result === 'D' && 'text-rose-600')}>{m.teamScore}</span>
-                              <span className="text-xl text-muted-foreground">×</span>
-                              <span className={cn('text-3xl font-bold', result === 'D' && 'text-emerald-600', result === 'V' && 'text-rose-600')}>{m.opponentScore}</span>
+                            <div className="flex flex-col items-center">
+                              <div className="flex items-center gap-2">
+                                <span className={cn('text-4xl font-extrabold tabular-nums', result === 'V' && 'text-emerald-600', result === 'D' && 'text-rose-600')}>{m.teamScore}</span>
+                                <span className="text-lg font-bold text-muted-foreground">:</span>
+                                <span className={cn('text-4xl font-extrabold tabular-nums', result === 'D' && 'text-emerald-600', result === 'V' && 'text-rose-600')}>{m.opponentScore}</span>
+                              </div>
+                              {result && (
+                                <span className={cn('mt-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white', result === 'V' ? 'bg-emerald-500' : result === 'E' ? 'bg-amber-500' : 'bg-rose-500')}>
+                                  {result === 'V' ? 'VITÓRIA' : result === 'E' ? 'EMPATE' : 'DERROTA'}
+                                </span>
+                              )}
                             </div>
                           ) : (
-                            <span className="text-xl font-bold text-muted-400">×</span>
+                            <div className="flex flex-col items-center">
+                              <span className="rounded-lg bg-muted px-3 py-1 text-sm font-bold text-muted-foreground">VS</span>
+                              <span className="mt-1 text-[10px] text-muted-foreground">a confirmar</span>
+                            </div>
                           )}
                           <div className="flex flex-col items-center">
-                            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted font-bold">{m.opponent.charAt(0)}</div>
-                            <span className="mt-1.5 max-w-[80px] truncate text-xs font-medium">{m.opponent}</span>
+                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted text-lg font-bold ring-2 ring-border">{m.opponent.charAt(0)}</div>
+                            <span className="mt-1.5 max-w-[90px] truncate text-xs font-medium" title={m.opponent}>{m.opponent}</span>
                           </div>
                         </div>
                         <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> {format(parseISO(m.date), 'dd/MM/yyyy', { locale: ptBR })}</span>
-                          <span className="flex items-center gap-1"><Clock className="h-3.5 w-3.5" /> {m.time}</span>
+                          <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" /> {format(parseISO(m.date), 'dd/MM', { locale: ptBR })}</span>
+                          <span className="flex items-center gap-1 font-semibold text-foreground"><Clock className="h-3.5 w-3.5" /> {m.time}</span>
                           {m.location && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {m.location}</span>}
                         </div>
                         {canManage && (
-                          <div className="mt-3 flex gap-2 border-t pt-3" onClick={(e) => e.stopPropagation()}>
+                          <div className="mt-3 flex gap-2 border-t pt-3 opacity-0 transition-opacity group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
                             <Button variant="outline" size="sm" className="flex-1" onClick={() => openEdit(m)}><Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar</Button>
                             <Button variant="outline" size="sm" onClick={() => setDeleteId(m.id)}><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
                           </div>
@@ -304,6 +332,90 @@ export function MatchesView() {
               })}
             </div>
           )}
+        </TabsContent>
+
+        {/* Calendário de jogos */}
+        <TabsContent value="calendar">
+          <Card className="shadow-sm">
+            <CardContent className="p-4 sm:p-6">
+              <div className="mb-5 flex items-center justify-between">
+                <button
+                  onClick={() => setMatchMonth(subMonths(matchMonth, 1))}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-muted"
+                  title="Mês anterior"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="text-center">
+                  <h3 className="text-lg font-bold capitalize">{format(matchMonth, 'MMMM yyyy', { locale: ptBR })}</h3>
+                  <p className="text-xs text-muted-foreground">
+                    {matches.filter((m) => isSameMonth(parseISO(m.date), matchMonth)).length} jogo(s) no mês
+                  </p>
+                </div>
+                <button
+                  onClick={() => setMatchMonth(addMonths(matchMonth, 1))}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-muted"
+                  title="Próximo mês"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="mb-2 grid grid-cols-7 gap-1 text-center">
+                {['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((d) => (
+                  <div key={d} className="py-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">{d}</div>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {(() => {
+                  const start = startOfWeek(startOfMonth(matchMonth), { weekStartsOn: 1 })
+                  const end = endOfWeek(endOfMonth(matchMonth), { weekStartsOn: 1 })
+                  const days = eachDayOfInterval({ start, end })
+                  const byDay: Record<string, Match[]> = {}
+                  matches.forEach((m) => {
+                    const key = format(parseISO(m.date), 'yyyy-MM-dd')
+                    ;(byDay[key] ||= []).push(m)
+                  })
+                  return days.map((day) => {
+                    const key = format(day, 'yyyy-MM-dd')
+                    const dayMatches = (byDay[key] || []).sort((a, b) => a.time.localeCompare(b.time))
+                    const inMonth = isSameMonth(day, matchMonth)
+                    const today = isToday(day)
+                    return (
+                      <button
+                        key={key}
+                        onClick={() => dayMatches.length > 0 ? openDetail(dayMatches[0]) : canManage ? openCreateForDate(day) : undefined}
+                        className={cn(
+                          'relative flex h-[80px] flex-col rounded-lg border p-1.5 text-left transition-all sm:h-[96px]',
+                          inMonth ? 'bg-card' : 'bg-muted/20 opacity-40',
+                          today && 'border-primary bg-primary/5 ring-1 ring-primary/40',
+                          !today && 'hover:border-primary hover:shadow-sm',
+                          dayMatches.length > 0 && !today && 'border-primary/30'
+                        )}
+                      >
+                        <span className={cn(
+                          'flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold',
+                          today ? 'bg-primary text-primary-foreground' : inMonth ? 'text-foreground' : 'text-muted-foreground'
+                        )}>{format(day, 'd')}</span>
+                        <div className="mt-auto space-y-0.5 overflow-hidden">
+                          {dayMatches.slice(0, 2).map((m) => (
+                            <div key={m.id} className={cn(
+                              'truncate rounded px-1 py-0.5 text-[10px] font-medium',
+                              m.status === 'finished' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-primary/10 text-primary'
+                            )}>
+                              {m.time} {m.opponent}
+                            </div>
+                          ))}
+                          {dayMatches.length > 2 && (
+                            <div className="text-[10px] font-medium text-muted-foreground">+{dayMatches.length - 2} mais</div>
+                          )}
+                        </div>
+                      </button>
+                    )
+                  })
+                })()}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 

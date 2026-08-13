@@ -19,7 +19,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
-  ResponsiveContainer, Tooltip,
+  ResponsiveContainer, Tooltip, PieChart, Pie, Cell,
 } from 'recharts'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
@@ -36,6 +36,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { toast } from 'sonner'
 
 const POSITIONS = ['Goleiro', 'Zagueiro', 'Lateral', 'Volante', 'Meia', 'Atacante', 'Ponta']
+
+// Cores para o donut de posições (paleta esportiva, sem azul/índigo)
+const POSITION_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#14b8a6', '#84cc16', '#a855f7', '#06b6d4']
 
 const emptyForm = {
   name: '', email: '', position: '', jerseyNumber: '', birthDate: '', height: '', weight: '',
@@ -102,6 +105,18 @@ export function AthletesView() {
     () => new Set(athletes.map((a) => a.position).filter(Boolean)).size,
     [athletes]
   )
+
+  const positionDistribution = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const p of POSITIONS) counts[p] = 0
+    for (const a of athletes) {
+      const pos = a.position || 'Outros'
+      counts[pos] = (counts[pos] || 0) + 1
+    }
+    return Object.entries(counts)
+      .filter(([, v]) => v > 0)
+      .map(([name, value]) => ({ name, value }))
+  }, [athletes])
 
   const openCreate = () => {
     setEditing(null)
@@ -197,10 +212,39 @@ export function AthletesView() {
         )}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3 mb-6">
-        <StatCard label="Total de atletas" value={athletes.length} icon={<Users className="h-5 w-5" />} />
-        <StatCard label="Idade média" value={`${avgAge} anos`} icon={<Cake className="h-5 w-5" />} accent="chart-2" />
-        <StatCard label="Posições" value={positionsCount} icon={<Activity className="h-5 w-5" />} accent="chart-5" />
+      <div className="mb-6 grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-3 lg:col-span-2">
+          <StatCard label="Total de atletas" value={athletes.length} icon={<Users className="h-5 w-5" />} />
+          <StatCard label="Idade média" value={`${avgAge} anos`} icon={<Cake className="h-5 w-5" />} accent="chart-2" />
+          <StatCard label="Posições" value={positionsCount} icon={<Activity className="h-5 w-5" />} accent="chart-5" />
+        </div>
+        {athletes.length > 0 && (
+          <Card className="shadow-sm">
+            <CardContent className="flex items-center gap-3 p-4">
+              <ResponsiveContainer width={90} height={90}>
+                <PieChart>
+                  <Pie data={positionDistribution} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={22} outerRadius={40} paddingAngle={2}>
+                    {positionDistribution.map((_, i) => (
+                      <Cell key={i} fill={POSITION_COLORS[i % POSITION_COLORS.length]} />
+                    ))}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-muted-foreground">Distribuição por posição</p>
+                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                  {positionDistribution.map((p, i) => (
+                    <div key={p.name} className="flex items-center gap-1 text-[11px]">
+                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: POSITION_COLORS[i % POSITION_COLORS.length] }} />
+                      <span className="font-medium">{p.name}</span>
+                      <span className="text-muted-foreground">{p.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Filtros */}
