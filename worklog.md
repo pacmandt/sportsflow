@@ -169,3 +169,70 @@ MVP completo e funcional (login, dashboard, atletas, treinos, jogos, estatístic
 - Supabase Realtime para notificações em tempo real
 - Testes automatizados (Sprint 11 do roadmap)
 - Poderia adicionar: gráfico radar de desempenho individual, comparação entre atletas, calendário de jogos com filtros por competição
+
+---
+Task ID: QA-Round-2
+Agent: web-dev-reviewer (cron)
+Task: QA contínuo + melhorias de styling + novas features (round 2)
+
+## Status do projeto (antes desta rodada)
+MVP estável com: login, dashboard, atletas (CRUD+perfil+stats), treinos (calendário+presença), jogos (CRUD+resultado+estatísticas), estatísticas (gráficos+ranking+CSV export), notificações, configurações, busca global (Cmd+K), Meu Perfil Esportivo (atleta). Round 1 corrigiu bugs visuais do dashboard e estatísticas.
+
+## QA realizada (agent-browser + VLM)
+- Login como admin testado — sem erros
+- Navegação por todos os módulos — sem erros no console
+- VLM analisou athletes-view e trainings-view (não cobertos no round 1) e identificou:
+  - Athletes cards: sem sombra/profundidade, sem hover, números e rótulos com mesmo peso, sem indicador de status, sem divisor no footer
+  - Trainings calendar: alturas de células inconsistentes, indicador de "hoje" só com borda, weekday headers finos, botões de navegação pequenos
+- BUG CRÍTICO encontrado pelo VLM: **IMC calculado como 224913.5** (altura em metros era dividida por 100 novamente)
+
+## Modificações concluídas
+
+### Bugfix crítico
+1. **IMC (athletes-view)**: altura já está em metros (1.78), mas o código fazia `height/100` → corrigido para usar `height` diretamente. IMC agora calcula corretamente (ex.: 22.5 para 65kg/1.70m)
+
+### Melhorias de styling — Athletes cards
+1. **Sombras e profundidade**: cards com `shadow-sm` + `hover:shadow-lg` + `hover:-translate-y-1`
+2. **Indicador de status**: ponto verde (bg-emerald-500) ao lado do nome do atleta
+3. **Hierarquia tipográfica**: números em `text-base font-bold tabular-nums` + rótulos em `text-[10px] uppercase tracking-wide`
+4. **Avatar com gradiente**: `bg-gradient-to-br from-primary/20 to-primary/5`
+5. **Decoração de fundo**: círculo decorativo no canto superior direito que expande no hover
+6. **Divisor no footer**: `border-t pt-3` com ações (Editar/Excluir para admin/coach; "Clique para ver perfil" para atletas)
+7. **Camisa com ring**: `ring-1 ring-primary/20` no número da camisa
+
+### Melhorias de styling — Trainings calendar
+1. **Alturas uniformes**: `h-[80px] sm:h-[96px]` fixo em todas as células
+2. **Indicador de "hoje"**: círculo preenchido `bg-primary text-primary-foreground` no número do dia + `bg-primary/5 ring-1 ring-primary/40` na célula
+3. **Weekday headers**: `font-bold uppercase tracking-wide`
+4. **Botões de navegação circulares**: `h-9 w-9 rounded-full border hover:bg-muted`
+5. **Header do mês**: título + subtítulo com contagem de treinos no mês
+6. **Pills de treino**: horário em `font-bold` + título com `truncate`
+7. **Cards com dias de treino**: `border-primary/30` para destacar dias com eventos
+
+### Nova feature 1: Gráfico radar de desempenho individual
+- Adicionado `RadarChart` do recharts no dialog de detalhe do atleta
+- 6 métricas normalizadas (0-100): Gols, Assistências, Minutos, Jogos, Disciplina, Produtividade
+- Fórmulas: Gols/Assist (cap 10), Minutos (cap 900), Jogos (cap 20), Disciplina (100 - cartões), Produtividade ((gols+assists)/jogos, cap 1.5)
+- Só aparece quando o atleta tem jogos disputados
+- Tooltip customizado mostrando pontuação/100
+
+### Nova feature 2: Filtro por competição na view de jogos
+- Dropdown Select com todas as competições únicas dos jogos
+- Opção "Todas as competições" (default)
+- Filtro aplicado em conjunto com o filtro de tab (Próximos/Realizados/Todos)
+- Layout responsivo: tabs e filtro lado a lado no desktop, empilhados no mobile
+
+## Verificação
+- Lint: ✅ 0 erros, 0 warnings
+- Dev server: ✅ rodando na porta 3000
+- agent-browser: ✅ athletes cards com sombra/status dot/hierarquia, radar chart renderiza com 6 métricas, IMC corrigido (22.5), filtro por competição funciona (4 jogos filtrados), sem erros no console
+- VLM: ✅ confirmou todas as melhorias — "UI muito limpa e profissional", "design limpo e polido", radar "renderiza corretamente"
+
+## Riscos/pendências para próxima rodada
+- Upload real de fotos via Supabase Storage (buckets já criados no SQL)
+- Integração @supabase/ssr para auth em produção
+- Supabase Realtime para notificações em tempo real
+- Comparação lado-a-lado entre atletas (usar o radar chart)
+- Calendário de jogos (visual mensal como o de treinos)
+- Gráfico de distribuição de posições no elenco
+- Testes automatizados (Sprint 11 do roadmap)

@@ -242,41 +242,62 @@ export function TrainingsView() {
 
         {/* Calendário */}
         <TabsContent value="calendar">
-          <Card>
+          <Card className="shadow-sm">
             <CardContent className="p-4 sm:p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <Button variant="ghost" size="icon" onClick={() => setMonth(subMonths(month, 1))}><ChevronLeft className="h-5 w-5" /></Button>
-                <h3 className="text-lg font-semibold capitalize">{format(month, 'MMMM yyyy', { locale: ptBR })}</h3>
-                <Button variant="ghost" size="icon" onClick={() => setMonth(addMonths(month, 1))}><ChevronRight className="h-5 w-5" /></Button>
+              <div className="mb-5 flex items-center justify-between">
+                <button
+                  onClick={() => setMonth(subMonths(month, 1))}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-muted hover:shadow-sm"
+                  title="Mês anterior"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <div className="text-center">
+                  <h3 className="text-lg font-bold capitalize">{format(month, 'MMMM yyyy', { locale: ptBR })}</h3>
+                  <p className="text-xs text-muted-foreground">{trainings.length} treino(s) no mês</p>
+                </div>
+                <button
+                  onClick={() => setMonth(addMonths(month, 1))}
+                  className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors hover:bg-muted hover:shadow-sm"
+                  title="Próximo mês"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
               </div>
-              <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-muted-foreground mb-1">
-                {WEEKDAYS.map((d) => <div key={d} className="py-1">{d}</div>)}
+              <div className="mb-2 grid grid-cols-7 gap-1 text-center">
+                {WEEKDAYS.map((d) => <div key={d} className="py-1.5 text-xs font-bold uppercase tracking-wide text-muted-foreground">{d}</div>)}
               </div>
               <div className="grid grid-cols-7 gap-1">
                 {days.map((day) => {
                   const key = format(day, 'yyyy-MM-dd')
                   const dayTrainings = trainingsByDay[key] || []
                   const inMonth = isSameMonth(day, month)
+                  const today = isToday(day)
                   return (
                     <button
                       key={key}
                       onClick={() => dayTrainings.length > 0 ? openDetail(dayTrainings[0]) : canManage ? openCreate(day) : undefined}
                       className={cn(
-                        'relative flex min-h-[68px] flex-col rounded-lg border p-1.5 text-left transition-colors sm:min-h-[88px]',
-                        inMonth ? 'bg-card' : 'bg-muted/30 opacity-50',
-                        isToday(day) && 'border-primary ring-1 ring-primary/30',
-                        'hover:border-primary'
+                        'relative flex h-[80px] flex-col rounded-lg border p-1.5 text-left transition-all sm:h-[96px]',
+                        inMonth ? 'bg-card' : 'bg-muted/20 opacity-40',
+                        today && 'border-primary bg-primary/5 ring-1 ring-primary/40',
+                        !today && 'hover:border-primary hover:shadow-sm',
+                        dayTrainings.length > 0 && !today && 'border-primary/30'
                       )}
                     >
-                      <span className={cn('text-xs font-medium', isToday(day) && 'text-primary')}>{format(day, 'd')}</span>
-                      <div className="mt-auto space-y-0.5">
+                      <span className={cn(
+                        'flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold',
+                        today ? 'bg-primary text-primary-foreground' : inMonth ? 'text-foreground' : 'text-muted-foreground'
+                      )}>{format(day, 'd')}</span>
+                      <div className="mt-auto space-y-0.5 overflow-hidden">
                         {dayTrainings.slice(0, 2).map((t) => (
-                          <div key={t.id} className="truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] font-medium text-primary">
-                            {t.startTime} {t.title}
+                          <div key={t.id} className="flex items-center gap-0.5 truncate rounded bg-primary/10 px-1 py-0.5 text-[10px] font-medium text-primary">
+                            <span className="shrink-0 font-bold">{t.startTime}</span>
+                            <span className="truncate">{t.title}</span>
                           </div>
                         ))}
                         {dayTrainings.length > 2 && (
-                          <div className="text-[10px] text-muted-foreground">+{dayTrainings.length - 2} mais</div>
+                          <div className="text-[10px] font-medium text-muted-foreground">+{dayTrainings.length - 2} mais</div>
                         )}
                       </div>
                     </button>

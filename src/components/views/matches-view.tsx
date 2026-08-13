@@ -20,6 +20,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
+import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription,
 } from '@/components/ui/dialog'
 import {
@@ -40,6 +43,7 @@ export function MatchesView() {
   const [athletes, setAthletes] = useState<Athlete[]>([])
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState('scheduled')
+  const [competitionFilter, setCompetitionFilter] = useState('all')
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<Match | null>(null)
@@ -85,12 +89,19 @@ export function MatchesView() {
     return () => window.removeEventListener('open-match', handler)
   }, [])
 
+  const competitions = useMemo(() => {
+    const set = new Set<string>()
+    matches.forEach((m) => { if (m.competition) set.add(m.competition) })
+    return Array.from(set).sort()
+  }, [matches])
+
   const filtered = useMemo(() => {
-    const sorted = [...matches].sort((a, b) => +parseISO(b.date) - +parseISO(a.date))
-    if (tab === 'all') return sorted
-    if (tab === 'scheduled') return sorted.filter((m) => m.status === 'scheduled' || m.status === 'in_progress')
-    return sorted.filter((m) => m.status === 'finished')
-  }, [matches, tab])
+    let sorted = [...matches].sort((a, b) => +parseISO(b.date) - +parseISO(a.date))
+    if (tab === 'scheduled') sorted = sorted.filter((m) => m.status === 'scheduled' || m.status === 'in_progress')
+    else if (tab === 'finished') sorted = sorted.filter((m) => m.status === 'finished')
+    if (competitionFilter !== 'all') sorted = sorted.filter((m) => m.competition === competitionFilter)
+    return sorted
+  }, [matches, tab, competitionFilter])
 
   const stats = useMemo(() => {
     const finished = matches.filter((m) => m.status === 'finished')
@@ -221,11 +232,22 @@ export function MatchesView() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="scheduled">Próximos</TabsTrigger>
-          <TabsTrigger value="finished">Realizados</TabsTrigger>
-          <TabsTrigger value="all">Todos</TabsTrigger>
-        </TabsList>
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <TabsList>
+            <TabsTrigger value="scheduled">Próximos</TabsTrigger>
+            <TabsTrigger value="finished">Realizados</TabsTrigger>
+            <TabsTrigger value="all">Todos</TabsTrigger>
+          </TabsList>
+          {competitions.length > 0 && (
+            <Select value={competitionFilter} onValueChange={setCompetitionFilter}>
+              <SelectTrigger className="w-full sm:w-56"><SelectValue placeholder="Competição" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as competições</SelectItem>
+                {competitions.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
         <TabsContent value={tab}>
           {loading ? (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-40" />)}</div>

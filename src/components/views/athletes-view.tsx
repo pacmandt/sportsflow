@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   Users, Plus, Search, Pencil, Trash2, Ruler, Weight,
-  Shirt, Cake, Mail, Goal, Hand, Clock, AlertTriangle, Activity,
+  Shirt, Cake, Mail, Goal, Hand, Clock, AlertTriangle, Activity, Eye,
 } from 'lucide-react'
 import { format, parseISO, differenceInYears } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -17,6 +17,10 @@ import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
+  ResponsiveContainer, Tooltip,
+} from 'recharts'
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
@@ -178,8 +182,8 @@ export function AthletesView() {
 
   const imc = (a: Athlete) => {
     if (!a.height || !a.weight) return null
-    const m = a.height / 100
-    return (a.weight / (m * m)).toFixed(1)
+    // altura já está em metros (ex.: 1.78)
+    return (a.weight / (a.height * a.height)).toFixed(1)
   }
 
   return (
@@ -235,48 +239,56 @@ export function AthletesView() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {athletes.map((a, i) => (
             <motion.div key={a.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-              <Card className="group cursor-pointer transition-all hover:shadow-md hover:-translate-y-0.5" onClick={() => openDetail(a)}>
-                <CardContent className="p-5">
+              <Card className="group relative cursor-pointer overflow-hidden border shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg" onClick={() => openDetail(a)}>
+                <div className="absolute right-0 top-0 h-20 w-20 -translate-y-8 translate-x-8 rounded-full bg-primary/5 transition-transform group-hover:scale-150" />
+                <CardContent className="relative p-5">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-3">
-                      <Avatar className="h-12 w-12 border-2 border-primary/20">
-                        <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                      <Avatar className="h-12 w-12 border-2 border-primary/20 shadow-sm">
+                        <AvatarFallback className="bg-gradient-to-br from-primary/20 to-primary/5 text-primary font-bold">
                           {a.profile?.name?.charAt(0).toUpperCase()}
                         </AvatarFallback>
                       </Avatar>
-                      <div>
-                        <p className="font-semibold leading-tight">{a.profile?.name}</p>
+                      <div className="min-w-0">
+                        <p className="flex items-center gap-1.5 font-semibold leading-tight">
+                          <span className="truncate">{a.profile?.name}</span>
+                          <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-500" title="Ativo" />
+                        </p>
                         <p className="text-xs text-muted-foreground">{a.position || 'Sem posição'}</p>
                       </div>
                     </div>
                     {a.jerseyNumber != null && (
-                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 font-bold text-primary">
+                      <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 font-bold text-primary ring-1 ring-primary/20">
                         {a.jerseyNumber}
                       </div>
                     )}
                   </div>
-                  <div className="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-                    <div className="rounded-md bg-muted/50 p-2">
-                      <p className="text-muted-foreground">Idade</p>
-                      <p className="font-semibold">{a.birthDate ? differenceInYears(new Date(), parseISO(a.birthDate)) : '—'}</p>
+                  <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-lg bg-muted/40 px-1 py-2">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Idade</p>
+                      <p className="text-base font-bold tabular-nums">{a.birthDate ? differenceInYears(new Date(), parseISO(a.birthDate)) : '—'}</p>
                     </div>
-                    <div className="rounded-md bg-muted/50 p-2">
-                      <p className="text-muted-foreground">Altura</p>
-                      <p className="font-semibold">{a.height ? `${a.height}m` : '—'}</p>
+                    <div className="rounded-lg bg-muted/40 px-1 py-2">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Altura</p>
+                      <p className="text-base font-bold tabular-nums">{a.height ? `${a.height}m` : '—'}</p>
                     </div>
-                    <div className="rounded-md bg-muted/50 p-2">
-                      <p className="text-muted-foreground">Peso</p>
-                      <p className="font-semibold">{a.weight ? `${a.weight}kg` : '—'}</p>
+                    <div className="rounded-lg bg-muted/40 px-1 py-2">
+                      <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Peso</p>
+                      <p className="text-base font-bold tabular-nums">{a.weight ? `${a.weight}kg` : '—'}</p>
                     </div>
                   </div>
-                  {canManage && (
-                    <div className="mt-4 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
+                  {canManage ? (
+                    <div className="mt-4 flex gap-2 border-t pt-3 opacity-0 transition-opacity group-hover:opacity-100" onClick={(e) => e.stopPropagation()}>
                       <Button variant="outline" size="sm" className="flex-1" onClick={() => openEdit(a)}>
                         <Pencil className="mr-1.5 h-3.5 w-3.5" /> Editar
                       </Button>
                       <Button variant="outline" size="sm" onClick={() => setDeleteId(a.id)}>
                         <Trash2 className="h-3.5 w-3.5 text-destructive" />
                       </Button>
+                    </div>
+                  ) : (
+                    <div className="mt-4 flex items-center justify-center gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+                      <Eye className="h-3.5 w-3.5" /> Clique para ver perfil
                     </div>
                   )}
                 </CardContent>
@@ -376,14 +388,30 @@ export function AthletesView() {
                   {detailLoading ? (
                     <Skeleton className="h-24" />
                   ) : detailStats ? (
-                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
-                      <MiniStat label="Jogos" value={detailStats.totals.matches} icon={<Shirt className="h-4 w-4" />} />
-                      <MiniStat label="Gols" value={detailStats.totals.goals} icon={<Goal className="h-4 w-4" />} accent="text-chart-2" />
-                      <MiniStat label="Assist." value={detailStats.totals.assists} icon={<Hand className="h-4 w-4" />} accent="text-chart-3" />
-                      <MiniStat label="Amarelo" value={detailStats.totals.yellowCards} icon={<AlertTriangle className="h-4 w-4" />} accent="text-amber-500" />
-                      <MiniStat label="Vermelho" value={detailStats.totals.redCards} icon={<AlertTriangle className="h-4 w-4" />} accent="text-rose-500" />
-                      <MiniStat label="Minutos" value={detailStats.totals.minutesPlayed} icon={<Clock className="h-4 w-4" />} />
-                    </div>
+                    <>
+                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                        <MiniStat label="Jogos" value={detailStats.totals.matches} icon={<Shirt className="h-4 w-4" />} />
+                        <MiniStat label="Gols" value={detailStats.totals.goals} icon={<Goal className="h-4 w-4" />} accent="text-chart-2" />
+                        <MiniStat label="Assist." value={detailStats.totals.assists} icon={<Hand className="h-4 w-4" />} accent="text-chart-3" />
+                        <MiniStat label="Amarelo" value={detailStats.totals.yellowCards} icon={<AlertTriangle className="h-4 w-4" />} accent="text-amber-500" />
+                        <MiniStat label="Vermelho" value={detailStats.totals.redCards} icon={<AlertTriangle className="h-4 w-4" />} accent="text-rose-500" />
+                        <MiniStat label="Minutos" value={detailStats.totals.minutesPlayed} icon={<Clock className="h-4 w-4" />} />
+                      </div>
+                      {detailStats.totals.matches > 0 && (
+                        <div className="mt-4 rounded-xl border bg-muted/20 p-4">
+                          <h5 className="mb-2 text-center text-sm font-semibold">Desempenho geral</h5>
+                          <ResponsiveContainer width="100%" height={240}>
+                            <RadarChart data={radarData(detailStats.totals)} outerRadius={75}>
+                              <PolarGrid stroke="var(--border)" />
+                              <PolarAngleAxis dataKey="metric" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
+                              <PolarRadiusAxis domain={[0, 100]} tick={false} axisLine={false} />
+                              <Radar dataKey="value" stroke="var(--primary)" fill="var(--primary)" fillOpacity={0.35} strokeWidth={2} />
+                              <Tooltip contentStyle={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }} formatter={(v: any) => [`${v}/100`, 'Pontuação']} />
+                            </RadarChart>
+                          </ResponsiveContainer>
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <p className="text-sm text-muted-foreground">Sem estatísticas registradas.</p>
                   )}
@@ -455,4 +483,23 @@ function MiniStat({ label, value, icon, accent }: { label: string; value: number
       <p className="mt-1 text-[10px] text-muted-foreground">{label}</p>
     </div>
   )
+}
+
+/** Calcula dados normalizados (0-100) para o radar chart de desempenho. */
+function radarData(totals: {
+  matches: number; goals: number; assists: number
+  yellowCards: number; redCards: number; minutesPlayed: number
+}) {
+  const cap = (v: number, max: number) => Math.round(Math.min((v / max) * 100, 100))
+  const games = Math.max(totals.matches, 1)
+  const discipline = Math.max(0, 100 - (totals.yellowCards * 8 + totals.redCards * 25))
+  const productivity = cap((totals.goals + totals.assists) / games, 1.5)
+  return [
+    { metric: 'Gols', value: cap(totals.goals, 10) },
+    { metric: 'Assist.', value: cap(totals.assists, 10) },
+    { metric: 'Minutos', value: cap(totals.minutesPlayed, 900) },
+    { metric: 'Jogos', value: cap(totals.matches, 20) },
+    { metric: 'Disciplina', value: discipline },
+    { metric: 'Produtiv.', value: productivity },
+  ]
 }
