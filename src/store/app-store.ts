@@ -14,6 +14,7 @@ export type ViewKey =
   | 'matches'
   | 'match-detail'
   | 'statistics'
+  | 'finance'
   | 'notifications'
   | 'settings'
   | 'settings-team'

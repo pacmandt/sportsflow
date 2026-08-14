@@ -23,13 +23,20 @@ import type {
   MatchStatus,
   NotificationType,
   DashboardData,
+  FinanceTransaction,
+  FinanceSummary,
+  Membership,
+  Supplier,
+  TransactionType,
+  TransactionStatus,
+  MembershipStatus,
 } from '@/types'
 
 // ---------------------------------------------------------------------------
 // Configuração do banco
 // ---------------------------------------------------------------------------
 const DB_NAME = 'sportsflow'
-const DB_VERSION = 1
+const DB_VERSION = 2
 
 const STORES = [
   'profiles',
@@ -41,6 +48,9 @@ const STORES = [
   'matches',
   'statistics',
   'notifications',
+  'financeTransactions',
+  'memberships',
+  'suppliers',
 ] as const
 
 type StoreName = (typeof STORES)[number]
@@ -119,6 +129,43 @@ interface StatRecord {
   createdAt: string
 }
 
+interface FinanceTransactionRecord {
+  id: string
+  teamId: string
+  type: TransactionType
+  category: string
+  description: string
+  amount: number
+  date: string
+  status: TransactionStatus
+  supplierId?: string | null
+  athleteId?: string | null
+  createdAt: string
+}
+
+interface MembershipRecord {
+  id: string
+  teamId: string
+  athleteId: string
+  amount: number
+  dueDay: number
+  status: MembershipStatus
+  monthsPaid: string[]
+  createdAt: string
+}
+
+interface SupplierRecord {
+  id: string
+  teamId: string
+  name: string
+  category: string
+  contact?: string | null
+  phone?: string | null
+  email?: string | null
+  notes?: string | null
+  createdAt: string
+}
+
 // ---------------------------------------------------------------------------
 // Acesso de baixo nível ao IndexedDB
 // ---------------------------------------------------------------------------
@@ -170,6 +217,21 @@ function openDB(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains('notifications')) {
         const s = db.createObjectStore('notifications', { keyPath: 'id' })
         s.createIndex('profileId', 'profileId', { unique: false })
+      }
+      if (!db.objectStoreNames.contains('financeTransactions')) {
+        const s = db.createObjectStore('financeTransactions', { keyPath: 'id' })
+        s.createIndex('teamId', 'teamId', { unique: false })
+        s.createIndex('type', 'type', { unique: false })
+        s.createIndex('status', 'status', { unique: false })
+      }
+      if (!db.objectStoreNames.contains('memberships')) {
+        const s = db.createObjectStore('memberships', { keyPath: 'id' })
+        s.createIndex('teamId', 'teamId', { unique: false })
+        s.createIndex('athleteId', 'athleteId', { unique: false })
+      }
+      if (!db.objectStoreNames.contains('suppliers')) {
+        const s = db.createObjectStore('suppliers', { keyPath: 'id' })
+        s.createIndex('teamId', 'teamId', { unique: false })
       }
     }
     req.onsuccess = () => resolve(req.result)
@@ -478,6 +540,10 @@ const OPPONENTS = [
 
 const STATUS_OPTS: AttendanceStatus[] = ['present', 'absent', 'justified']
 
+function formatMonthKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
 let seedingPromise: Promise<void> | null = null
 
 export async function ensureSeeded(): Promise<void> {
@@ -664,6 +730,95 @@ async function runSeed(): Promise<void> {
     ),
   ]
 
+  // ---------- Financeiro: Fornecedores ----------
+  const supplierCats = ['Uniformes', 'Transporte', 'Alimentação', 'Material Esportivo', 'Arbitragem']
+  const suppliers: SupplierRecord[] = [
+    { id: uuid(), teamId: team.id, name: 'Esporte Uniformes LTDA', category: 'Uniformes', contact: 'Marcos', phone: '(11) 3322-1100', email: 'contato@esporteuniformes.com', notes: 'Fornecedor de uniformes desde 2020.', createdAt: iso(now) },
+    { id: uuid(), teamId: team.id, name: 'Viação TransEsporte', category: 'Transporte', contact: 'Ana Paula', phone: '(11) 2244-5500', email: 'viagens@transesporte.com', notes: 'Transporte para jogos fora.', createdAt: iso(now) },
+    { id: uuid(), teamId: team.id, name: 'SupreNutri Esportiva', category: 'Alimentação', contact: 'Dr. Rui', phone: '(11) 9988-7766', email: 'nutri@suprenutri.com', notes: 'Suplementos e lanches pós-jogo.', createdAt: iso(now) },
+  ]
+  void supplierCats
+  const supplierIds = suppliers.map((s) => s.id)
+
+  // ---------- Financeiro: Transações ----------
+  const finTransactions: FinanceTransactionRecord[] = []
+  for (let i = 0; i < athletes.length; i++) {
+    const a = athletes[i]
+    for (let m = 0; m < 4; m++) {
+      const d = new Date(now)
+      d.setMonth(d.getMonth() - m)
+      d.setDate(10)
+      const paid = rnd() > 0.15
+      finTransactions.push({
+        id: uuid(),
+        teamId: team.id,
+        type: 'income',
+        category: 'Mensalidade',
+        description: `Mensalidade ${a.profile ? '' : ''} — ${formatMonthKey(d)}`,
+        amount: 150 + (i % 3) * 25,
+        date: iso(d),
+        status: paid ? 'paid' : 'pending',
+        athleteId: i < 12 ? a.id : null,
+        supplierId: null,
+        createdAt: iso(now),
+      })
+    }
+  }
+  const expenses: Array<[string, number, string | null]> = [
+    ['Uniformes', 2000, supplierIds[0]],
+    ['Transporte', 800, supplierIds[1]],
+    ['Alimentação', 550, supplierIds[2]],
+    ['Material Esportivo', 430, null],
+    ['Arbitragem', 600, null],
+    ['Uniformes', 1200, supplierIds[0]],
+  ]
+  for (let i = 0; i < expenses.length; i++) {
+    const d = new Date(now)
+    d.setMonth(d.getMonth() - (i % 3))
+    d.setDate(5 + i * 3)
+    finTransactions.push({
+      id: uuid(),
+      teamId: team.id,
+      type: 'expense',
+      category: expenses[i][0],
+      description: `Pagamento — ${expenses[i][0]} (#${i + 1})`,
+      amount: expenses[i][1],
+      date: iso(d),
+      status: 'paid',
+      athleteId: null,
+      supplierId: expenses[i][2],
+      createdAt: iso(now),
+    })
+  }
+  // patrocínio
+  finTransactions.push({
+    id: uuid(), teamId: team.id, type: 'income', category: 'Patrocínio',
+    description: 'Patrocínio mensal — Mercado do Bairro', amount: 3000,
+    date: iso(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
+    status: 'paid', athleteId: null, supplierId: null, createdAt: iso(now),
+  })
+
+  // ---------- Financeiro: Mensalidades ----------
+  const memberships: MembershipRecord[] = athletes.slice(0, 12).map((a, i) => {
+    const paid: string[] = []
+    for (let m = 0; m < 3; m++) {
+      const d = new Date(now)
+      d.setMonth(d.getMonth() - m)
+      if (rnd() > 0.2) paid.push(formatMonthKey(d))
+    }
+    void i
+    return {
+      id: uuid(),
+      teamId: team.id,
+      athleteId: a.id,
+      amount: 150 + (i % 3) * 25,
+      dueDay: 10,
+      status: 'active',
+      monthsPaid: paid,
+      createdAt: iso(now),
+    }
+  })
+
   // Persistência
   await bulkPut('profiles', [admin, coach, ...athleteProfiles])
   await bulkPut('teams', [team])
@@ -674,6 +829,9 @@ async function runSeed(): Promise<void> {
   await bulkPut('matches', matches)
   await bulkPut('statistics', statistics)
   await bulkPut('notifications', notifications)
+  await bulkPut('suppliers', suppliers)
+  await bulkPut('financeTransactions', finTransactions)
+  await bulkPut('memberships', memberships)
 
   if (typeof localStorage !== 'undefined') {
     localStorage.setItem(CURRENT_PROFILE_KEY, admin.id)
@@ -1325,6 +1483,358 @@ export async function opUpdateUserRole(profileId: string, role: string): Promise
   const members = await getAllByIndex<TeamMemberRecord>('teamMembers', 'teamId', teamId)
   const m = members.find((x) => x.profileId === profileId)
   if (m) await putOne('teamMembers', { ...m, role: role as Role })
+}
+
+// ---------------------------------------------------------------------------
+// Financeiro — operações
+// ---------------------------------------------------------------------------
+async function buildFinanceTransaction(
+  r: FinanceTransactionRecord
+): Promise<FinanceTransaction> {
+  const pmap = await profileMap()
+  let athlete: Athlete | undefined
+  if (r.athleteId) {
+    const a = await getOne<AthleteRecord>('athletes', r.athleteId)
+    if (a) athlete = await buildAthlete(a, pmap)
+  }
+  let supplier: Supplier | undefined
+  if (r.supplierId) {
+    const s = await getOne<SupplierRecord>('suppliers', r.supplierId)
+    if (s) supplier = s
+  }
+  return {
+    id: r.id,
+    teamId: r.teamId,
+    type: r.type,
+    category: r.category,
+    description: r.description,
+    amount: r.amount,
+    date: r.date,
+    status: r.status,
+    supplierId: r.supplierId ?? null,
+    athleteId: r.athleteId ?? null,
+    createdAt: r.createdAt,
+    athlete,
+    supplier,
+  }
+}
+
+export async function opListFinanceTransactions(type?: string): Promise<FinanceTransaction[]> {
+  await ensureSeeded()
+  const teamId = await getActiveTeamId()
+  if (!teamId) return []
+  let list = await getAllByIndex<FinanceTransactionRecord>('financeTransactions', 'teamId', teamId)
+  if (type && type !== 'all') list = list.filter((t) => t.type === type)
+  list.sort((a, b) => +new Date(b.date) - +new Date(a.date))
+  return Promise.all(list.map(buildFinanceTransaction))
+}
+
+export async function opCreateFinanceTransaction(input: {
+  type: TransactionType
+  category: string
+  description: string
+  amount: number
+  date: string
+  status: TransactionStatus
+  supplierId?: string | null
+  athleteId?: string | null
+}): Promise<FinanceTransaction> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  const teamId = await getActiveTeamId()
+  if (!teamId) throw new Error('Sem equipe ativa')
+  const rec: FinanceTransactionRecord = {
+    id: uuid(),
+    teamId,
+    type: input.type,
+    category: input.category,
+    description: input.description,
+    amount: input.amount,
+    date: new Date(input.date).toISOString(),
+    status: input.status,
+    supplierId: input.supplierId ?? null,
+    athleteId: input.athleteId ?? null,
+    createdAt: new Date().toISOString(),
+  }
+  await putOne('financeTransactions', rec)
+  return buildFinanceTransaction(rec)
+}
+
+export async function opUpdateFinanceTransaction(
+  id: string,
+  input: Partial<{
+    type: TransactionType
+    category: string
+    description: string
+    amount: number
+    date: string
+    status: TransactionStatus
+    supplierId: string | null
+    athleteId: string | null
+  }>
+): Promise<FinanceTransaction> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  const r = await getOne<FinanceTransactionRecord>('financeTransactions', id)
+  if (!r) throw new Error('Transação não encontrada.')
+  const updated: FinanceTransactionRecord = {
+    ...r,
+    type: input.type !== undefined ? input.type : r.type,
+    category: input.category !== undefined ? input.category : r.category,
+    description: input.description !== undefined ? input.description : r.description,
+    amount: input.amount !== undefined ? input.amount : r.amount,
+    date: input.date !== undefined ? new Date(input.date).toISOString() : r.date,
+    status: input.status !== undefined ? input.status : r.status,
+    supplierId: input.supplierId !== undefined ? input.supplierId : r.supplierId,
+    athleteId: input.athleteId !== undefined ? input.athleteId : r.athleteId,
+  }
+  await putOne('financeTransactions', updated)
+  return buildFinanceTransaction(updated)
+}
+
+export async function opDeleteFinanceTransaction(id: string): Promise<void> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  await deleteOne('financeTransactions', id)
+}
+
+export async function opGetFinanceSummary(): Promise<FinanceSummary> {
+  await ensureSeeded()
+  const teamId = await getActiveTeamId()
+  if (!teamId) throw new Error('Sem equipe ativa')
+  const list = await getAllByIndex<FinanceTransactionRecord>('financeTransactions', 'teamId', teamId)
+
+  let totalIncome = 0, totalExpense = 0, pendingIncome = 0, pendingExpense = 0
+  const monthlyMap: Record<string, { income: number; expense: number }> = {}
+  const expCatMap: Record<string, number> = {}
+  const incCatMap: Record<string, number> = {}
+
+  for (const t of list) {
+    const mk = formatMonthKey(new Date(t.date))
+    if (!monthlyMap[mk]) monthlyMap[mk] = { income: 0, expense: 0 }
+    if (t.type === 'income') {
+      totalIncome += t.amount
+      monthlyMap[mk].income += t.amount
+      if (t.status === 'pending') pendingIncome += t.amount
+      incCatMap[t.category] = (incCatMap[t.category] || 0) + t.amount
+    } else {
+      totalExpense += t.amount
+      monthlyMap[mk].expense += t.amount
+      if (t.status === 'pending') pendingExpense += t.amount
+      expCatMap[t.category] = (expCatMap[t.category] || 0) + t.amount
+    }
+  }
+
+  const months = Object.keys(monthlyMap).sort()
+  const monthlyData = months.map((m) => ({ month: m, ...monthlyMap[m] }))
+
+  const expenseByCategory = Object.entries(expCatMap)
+    .map(([category, amount]) => ({ category, amount }))
+    .sort((a, b) => b.amount - a.amount)
+  const incomeByCategory = Object.entries(incCatMap)
+    .map(([category, amount]) => ({ category, amount }))
+    .sort((a, b) => b.amount - a.amount)
+
+  return {
+    totalIncome,
+    totalExpense,
+    balance: totalIncome - totalExpense,
+    pendingIncome,
+    pendingExpense,
+    monthlyData,
+    expenseByCategory,
+    incomeByCategory,
+  }
+}
+
+// ---- Mensalidades ----
+async function buildMembership(r: MembershipRecord): Promise<Membership> {
+  const pmap = await profileMap()
+  let athlete: Athlete | undefined
+  const a = await getOne<AthleteRecord>('athletes', r.athleteId)
+  if (a) athlete = await buildAthlete(a, pmap)
+  return {
+    id: r.id,
+    teamId: r.teamId,
+    athleteId: r.athleteId,
+    amount: r.amount,
+    dueDay: r.dueDay,
+    status: r.status,
+    monthsPaid: r.monthsPaid,
+    createdAt: r.createdAt,
+    athlete,
+  }
+}
+
+export async function opListMemberships(): Promise<Membership[]> {
+  await ensureSeeded()
+  const teamId = await getActiveTeamId()
+  if (!teamId) return []
+  const list = await getAllByIndex<MembershipRecord>('memberships', 'teamId', teamId)
+  list.sort((a, b) => +new Date(a.createdAt) - +new Date(b.createdAt))
+  return Promise.all(list.map(buildMembership))
+}
+
+export async function opCreateMembership(input: {
+  athleteId: string
+  amount: number
+  dueDay: number
+}): Promise<Membership> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  const teamId = await getActiveTeamId()
+  if (!teamId) throw new Error('Sem equipe ativa')
+  const rec: MembershipRecord = {
+    id: uuid(),
+    teamId,
+    athleteId: input.athleteId,
+    amount: input.amount,
+    dueDay: input.dueDay || 10,
+    status: 'active',
+    monthsPaid: [],
+    createdAt: new Date().toISOString(),
+  }
+  await putOne('memberships', rec)
+  return buildMembership(rec)
+}
+
+export async function opUpdateMembership(
+  id: string,
+  input: Partial<{ amount: number; dueDay: number; status: MembershipStatus }>
+): Promise<Membership> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  const r = await getOne<MembershipRecord>('memberships', id)
+  if (!r) throw new Error('Mensalidade não encontrada.')
+  const updated: MembershipRecord = {
+    ...r,
+    amount: input.amount !== undefined ? input.amount : r.amount,
+    dueDay: input.dueDay !== undefined ? input.dueDay : r.dueDay,
+    status: input.status !== undefined ? input.status : r.status,
+  }
+  await putOne('memberships', updated)
+  return buildMembership(updated)
+}
+
+export async function opDeleteMembership(id: string): Promise<void> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  await deleteOne('memberships', id)
+}
+
+export async function opToggleMembershipPaid(
+  id: string,
+  monthKey: string,
+  paid: boolean
+): Promise<Membership> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  const r = await getOne<MembershipRecord>('memberships', id)
+  if (!r) throw new Error('Mensalidade não encontrada.')
+  const set = new Set(r.monthsPaid)
+  if (paid) set.add(monthKey)
+  else set.delete(monthKey)
+  const updated = { ...r, monthsPaid: Array.from(set).sort() }
+  await putOne('memberships', updated)
+  if (paid) {
+    const athlete = await getOne<AthleteRecord>('athletes', r.athleteId)
+    const txRec: FinanceTransactionRecord = {
+      id: uuid(),
+      teamId: r.teamId,
+      type: 'income',
+      category: 'Mensalidade',
+      description: `Mensalidade ${monthKey}${athlete ? ` — ${athlete.id}` : ''}`,
+      amount: r.amount,
+      date: new Date().toISOString(),
+      status: 'paid',
+      athleteId: r.athleteId,
+      supplierId: null,
+      createdAt: new Date().toISOString(),
+    }
+    await putOne('financeTransactions', txRec)
+  }
+  return buildMembership(updated)
+}
+
+// ---- Fornecedores ----
+export async function opListSuppliers(): Promise<Supplier[]> {
+  await ensureSeeded()
+  const teamId = await getActiveTeamId()
+  if (!teamId) return []
+  const list = await getAllByIndex<SupplierRecord>('suppliers', 'teamId', teamId)
+  list.sort((a, b) => a.name.localeCompare(b.name))
+  return list
+}
+
+export async function opCreateSupplier(input: {
+  name: string
+  category: string
+  contact?: string | null
+  phone?: string | null
+  email?: string | null
+  notes?: string | null
+}): Promise<Supplier> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  const teamId = await getActiveTeamId()
+  if (!teamId) throw new Error('Sem equipe ativa')
+  const rec: SupplierRecord = {
+    id: uuid(),
+    teamId,
+    name: input.name,
+    category: input.category || 'Outros',
+    contact: input.contact ?? null,
+    phone: input.phone ?? null,
+    email: input.email ?? null,
+    notes: input.notes ?? null,
+    createdAt: new Date().toISOString(),
+  }
+  await putOne('suppliers', rec)
+  return rec
+}
+
+export async function opUpdateSupplier(
+  id: string,
+  input: Partial<{
+    name: string
+    category: string
+    contact: string | null
+    phone: string | null
+    email: string | null
+    notes: string | null
+  }>
+): Promise<Supplier> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  const r = await getOne<SupplierRecord>('suppliers', id)
+  if (!r) throw new Error('Fornecedor não encontrado.')
+  const updated: SupplierRecord = {
+    ...r,
+    name: input.name !== undefined ? input.name : r.name,
+    category: input.category !== undefined ? input.category : r.category,
+    contact: input.contact !== undefined ? input.contact : r.contact,
+    phone: input.phone !== undefined ? input.phone : r.phone,
+    email: input.email !== undefined ? input.email : r.email,
+    notes: input.notes !== undefined ? input.notes : r.notes,
+  }
+  await putOne('suppliers', updated)
+  return updated
+}
+
+export async function opDeleteSupplier(id: string): Promise<void> {
+  await ensureSeeded()
+  const profile = await getCurrentProfile()
+  if (!canManage(profile)) throw new Error('Sem permissão.')
+  await deleteOne('suppliers', id)
 }
 
 // ---------------------------------------------------------------------------

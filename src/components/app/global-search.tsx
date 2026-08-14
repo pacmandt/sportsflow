@@ -6,7 +6,7 @@ import {
 } from '@/components/ui/command'
 import {
   Users, Trophy, CalendarDays, BarChart3, Bell, Settings,
-  LayoutDashboard, Search,
+  LayoutDashboard, Search, Wallet,
 } from 'lucide-react'
 import { api } from '@/lib/api'
 import { useAppStore } from '@/store/app-store'
@@ -107,6 +107,9 @@ export function GlobalSearch({
           </CommandItem>
           <CommandItem onSelect={() => go('statistics')}>
             <BarChart3 className="mr-2 h-4 w-4" /> Estatísticas
+          </CommandItem>
+          <CommandItem onSelect={() => go('finance')}>
+            <Wallet className="mr-2 h-4 w-4" /> Financeiro
           </CommandItem>
           <CommandItem onSelect={() => go('notifications')}>
             <Bell className="mr-2 h-4 w-4" /> Notificações

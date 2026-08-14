@@ -43,6 +43,20 @@ import {
   opCreateTeam,
   opListUsers,
   opUpdateUserRole,
+  opListFinanceTransactions,
+  opCreateFinanceTransaction,
+  opUpdateFinanceTransaction,
+  opDeleteFinanceTransaction,
+  opGetFinanceSummary,
+  opListMemberships,
+  opCreateMembership,
+  opUpdateMembership,
+  opDeleteMembership,
+  opToggleMembershipPaid,
+  opListSuppliers,
+  opCreateSupplier,
+  opUpdateSupplier,
+  opDeleteSupplier,
 } from '@/lib/indexeddb'
 
 export async function api<T>(
@@ -169,6 +183,37 @@ async function route(
   if (a === 'users') {
     if (method === 'GET') return opListUsers()
     if (method === 'PUT') return opUpdateUserRole(body?.profileId, body?.role)
+  }
+
+  // ---- Finance: Summary ----
+  if (a === 'finance' && !b && method === 'GET') return opGetFinanceSummary()
+
+  // ---- Finance: Transactions ----
+  if (a === 'finance' && b === 'transactions') {
+    if (!c) {
+      if (method === 'GET') return opListFinanceTransactions(q.get('type') || undefined)
+      if (method === 'POST') return opCreateFinanceTransaction(body)
+    } else {
+      if (method === 'PUT') return opUpdateFinanceTransaction(c, body)
+      if (method === 'DELETE') return opDeleteFinanceTransaction(c)
+    }
+  }
+
+  // ---- Finance: Memberships ----
+  if (a === 'finance' && b === 'memberships') {
+    if (!c && method === 'GET') return opListMemberships()
+    if (!c && method === 'POST') return opCreateMembership(body)
+    if (c && method === 'PUT') return opUpdateMembership(c, body)
+    if (c && method === 'DELETE') return opDeleteMembership(c)
+    if (c && method === 'PATCH') return opToggleMembershipPaid(c, body?.monthKey, !!body?.paid)
+  }
+
+  // ---- Finance: Suppliers ----
+  if (a === 'finance' && b === 'suppliers') {
+    if (!c && method === 'GET') return opListSuppliers()
+    if (!c && method === 'POST') return opCreateSupplier(body)
+    if (c && method === 'PUT') return opUpdateSupplier(c, body)
+    if (c && method === 'DELETE') return opDeleteSupplier(c)
   }
 
   throw new Error(`Endpoint não mapeado: ${method} ${path}`)

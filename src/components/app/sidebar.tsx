@@ -1,7 +1,7 @@
 'use client'
 import {
   LayoutDashboard, Users, CalendarDays, Trophy, BarChart3,
-  Bell, Settings, Goal, ChevronLeft, UserCircle,
+  Bell, Settings, Goal, ChevronLeft, UserCircle, Wallet,
 } from 'lucide-react'
 import { useAppStore, type ViewKey } from '@/store/app-store'
 import { cn } from '@/lib/utils'
@@ -21,6 +21,7 @@ const navItems: NavItem[] = [
   { key: 'trainings', label: 'Treinos', icon: CalendarDays },
   { key: 'matches', label: 'Jogos', icon: Trophy },
   { key: 'statistics', label: 'Estatísticas', icon: BarChart3 },
+  { key: 'finance', label: 'Financeiro', icon: Wallet, roles: ['admin', 'coach'] },
   { key: 'my-sports-profile', label: 'Meu Perfil Esportivo', icon: UserCircle, roles: ['athlete'] },
   { key: 'notifications', label: 'Notificações', icon: Bell },
   { key: 'settings', label: 'Configurações', icon: Settings },

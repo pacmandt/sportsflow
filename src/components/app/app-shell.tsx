@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import { useAppStore } from '@/store/app-store'
 import type { Profile, Team } from '@/types'
+import { Splash } from '@/components/app/splash'
 import { Sidebar } from '@/components/app/sidebar'
 import { Header } from '@/components/app/header'
 import { DashboardView } from '@/components/views/dashboard-view'
@@ -10,6 +11,7 @@ import { AthletesView } from '@/components/views/athletes-view'
 import { TrainingsView } from '@/components/views/trainings-view'
 import { MatchesView } from '@/components/views/matches-view'
 import { StatisticsView } from '@/components/views/statistics-view'
+import { FinanceView } from '@/components/views/finance-view'
 import { NotificationsView } from '@/components/views/notifications-view'
 import { SettingsView } from '@/components/views/settings-view'
 import { SettingsTeamView } from '@/components/views/settings-team-view'
@@ -17,6 +19,7 @@ import { MySportsProfileView } from '@/components/views/my-sports-profile-view'
 import { Loader2 } from 'lucide-react'
 
 export function AppShell() {
+  const [splashDone, setSplashDone] = useState(false)
   const [loading, setLoading] = useState(true)
   const { user, setUser, setActiveTeam, view } = useAppStore()
 
@@ -42,6 +45,10 @@ export function AppShell() {
       cancelled = true
     }
   }, [setUser, setActiveTeam])
+
+  if (!splashDone) {
+    return <Splash onDone={() => setSplashDone(true)} />
+  }
 
   if (loading) {
     return (
@@ -74,6 +81,7 @@ export function AppShell() {
             {view === 'trainings' && <TrainingsView />}
             {view === 'matches' && <MatchesView />}
             {view === 'statistics' && <StatisticsView />}
+            {view === 'finance' && <FinanceView />}
             {view === 'notifications' && <NotificationsView />}
             {view === 'settings' && <SettingsView />}
             {view === 'settings-team' && <SettingsTeamView />}

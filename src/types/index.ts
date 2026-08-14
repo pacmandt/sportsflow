@@ -154,3 +154,62 @@ export interface DashboardData {
   upcomingMatches: Match[]
   upcomingTrainings: Training[]
 }
+
+// ---------------------------------------------------------------------------
+// Financeiro
+// ---------------------------------------------------------------------------
+export type TransactionType = 'income' | 'expense'
+export type TransactionStatus = 'paid' | 'pending'
+
+export interface FinanceTransaction {
+  id: string
+  teamId: string
+  type: TransactionType
+  category: string
+  description: string
+  amount: number
+  date: string
+  status: TransactionStatus
+  supplierId?: string | null
+  athleteId?: string | null
+  createdAt: string
+  athlete?: Athlete
+  supplier?: Supplier
+}
+
+export type MembershipStatus = 'active' | 'inactive'
+
+export interface Membership {
+  id: string
+  teamId: string
+  athleteId: string
+  amount: number
+  dueDay: number
+  status: MembershipStatus
+  monthsPaid: string[]
+  createdAt: string
+  athlete?: Athlete
+}
+
+export interface Supplier {
+  id: string
+  teamId: string
+  name: string
+  category: string
+  contact?: string | null
+  phone?: string | null
+  email?: string | null
+  notes?: string | null
+  createdAt: string
+}
+
+export interface FinanceSummary {
+  totalIncome: number
+  totalExpense: number
+  balance: number
+  pendingIncome: number
+  pendingExpense: number
+  monthlyData: Array<{ month: string; income: number; expense: number }>
+  expenseByCategory: Array<{ category: string; amount: number }>
+  incomeByCategory: Array<{ category: string; amount: number }>
+}
