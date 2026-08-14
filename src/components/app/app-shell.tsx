@@ -3,9 +3,6 @@ import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 import { useAppStore } from '@/store/app-store'
 import type { Profile, Team } from '@/types'
-// Login desativado — modo desenvolvimento com banco local.
-// Para reativar a autenticação, descomente o import e o gate abaixo.
-// import { AuthScreen } from '@/components/app/auth-screen'
 import { Sidebar } from '@/components/app/sidebar'
 import { Header } from '@/components/app/header'
 import { DashboardView } from '@/components/views/dashboard-view'
@@ -19,46 +16,31 @@ import { SettingsTeamView } from '@/components/views/settings-team-view'
 import { MySportsProfileView } from '@/components/views/my-sports-profile-view'
 import { Loader2 } from 'lucide-react'
 
-// Credenciais de demonstração (modo local com Prisma/SQLite).
-// Troque para 'tecnico@clube.com' ou 'atleta1@clube.com' para testar outras roles.
-const AUTO_LOGIN_EMAIL = 'admin@clube.com'
-const AUTO_LOGIN_PASSWORD = '123456'
-
 export function AppShell() {
   const [loading, setLoading] = useState(true)
   const { user, setUser, setActiveTeam, view } = useAppStore()
 
   useEffect(() => {
+    let cancelled = false
     ;(async () => {
       try {
-        // 1. Tenta sessão existente (cookie já válido)
         const me = await api<{ profile: Profile | null; activeTeam: Team | null }>(
           '/api/auth/me'
         )
+        if (cancelled) return
         if (me.profile) {
           setUser(me.profile)
           if (me.activeTeam) setActiveTeam(me.activeTeam)
-          return
         }
-        // 2. Sem sessão — faz login automático (modo desenvolvimento)
-        const res = await api<{ profile: Profile; activeTeam: Team | null }>(
-          '/api/auth/login',
-          {
-            method: 'POST',
-            body: JSON.stringify({
-              email: AUTO_LOGIN_EMAIL,
-              password: AUTO_LOGIN_PASSWORD,
-            }),
-          }
-        )
-        setUser(res.profile)
-        if (res.activeTeam) setActiveTeam(res.activeTeam)
       } catch {
-        /* erro de rede ou backend indisponível */
+        /* ignore */
       } finally {
-        setLoading(false)
+        if (!cancelled) setLoading(false)
       }
     })()
+    return () => {
+      cancelled = true
+    }
   }, [setUser, setActiveTeam])
 
   if (loading) {
@@ -69,14 +51,12 @@ export function AppShell() {
     )
   }
 
-  // Gate de autenticação desativado — entra direto no dashboard.
-  // Para reativar: if (!user) return <AuthScreen />
   if (!user) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-2 p-6 text-center">
-        <p className="font-semibold">Não foi possível carregar o dashboard.</p>
+        <p className="font-semibold">Não foi possível carregar os dados.</p>
         <p className="text-sm text-muted-foreground">
-          Verifique se o banco local foi inicializado com <code className="rounded bg-muted px-1.5 py-0.5">bun run seed</code>.
+          Limpe o armazenamento do navegador e recarregue a página.
         </p>
       </div>
     )
@@ -106,7 +86,7 @@ export function AppShell() {
               Plataforma de Gestão Esportiva
             </p>
             <p className="text-muted-foreground">
-              MVP · Supabase-ready · Feito com Next.js
+              MVP · Dados locais (IndexedDB) · Demo
             </p>
           </div>
         </footer>
